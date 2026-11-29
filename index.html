@@ -65,9 +65,55 @@ footer{text-align:center;color:#728098;font-size:12px;padding:24px}
 <div class="composer"><input id="input" placeholder="Frag SpeedyAI …" autocomplete="off"><button id="send">Senden</button></div></section>
 </main><footer>SpeedyAI · Prototyp</footer>
 <script>
-const input=document.getElementById("input"),messages=document.getElementById("messages");
-function send(){const t=input.value.trim();if(!t)return;let u=document.createElement("div");u.className="message user";u.textContent=t;messages.appendChild(u);let a=document.createElement("div");a.className="message ai";a.textContent="Deine Anfrage ist angekommen. Die echte KI wird als nächster Schritt angeschlossen.";messages.appendChild(a);input.value="";input.focus();messages.scrollTop=messages.scrollHeight}
-document.getElementById("send").onclick=send;input.onkeydown=e=>{if(e.key==="Enter")send()}
-</script>
+
+const input = document.getElementById("input");
+const messages = document.getElementById("messages");
+
+async function send() {
+    const text = input.value.trim();
+
+    if (!text) return;
+
+    const userMessage = document.createElement("div");
+    userMessage.className = "message user";
+    userMessage.textContent = text;
+    messages.appendChild(userMessage);
+
+    input.value = "";
+
+    const aiMessage = document.createElement("div");
+    aiMessage.className = "message ai";
+    aiMessage.textContent = "SpeedyAI denkt ...";
+    messages.appendChild(aiMessage);
+
+    try {
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ message: text })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Anfrage fehlgeschlagen");
+        }
+
+        aiMessage.textContent = data.reply;
+    } catch (error) {
+        aiMessage.textContent =
+            "SpeedyAI konnte gerade nicht antworten.";
+    }
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+input.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        send();
+    }
+});
 </body>
 </html>
